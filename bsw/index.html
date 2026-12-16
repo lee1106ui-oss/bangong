@@ -45,6 +45,16 @@ main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
 <button class="go b" id="b-wrong">틀린 문제만 다시 풀기<small id="s-wrong"></small></button>
 <button class="link" id="b-star-go" style="display:block"></button>
 <button class="go c" id="b-list">틀린 문제 복습하기<small id="s-list"></small></button>
+<button class="link" id="b-sync" style="display:block">다른 기기로 풀이 기록 옮기기</button>
+<div id="sync" hidden style="background:var(--glass);border-radius:18px;padding:16px;color:var(--onf);margin:4px 0 10px">
+<b style="font-size:16px">① 기록이 있는 기기에서</b>
+<p style="margin:6px 0 10px;font-size:14px;opacity:.85">링크를 복사해서 카톡 나와의 채팅 등으로 다른 기기에 보내고, 그 기기에서 링크를 여세요.</p>
+<div style="display:flex;gap:8px"><button class="go b" id="sy-link" style="margin:0;min-height:52px;font-size:16px;padding:12px">링크 복사</button><button class="go c" id="sy-code" style="margin:0;min-height:52px;font-size:16px;padding:12px">코드만 복사</button></div>
+<b style="font-size:16px;display:block;margin-top:16px">② 받는 기기에서 (링크가 안 될 때)</b>
+<textarea id="sy-in" placeholder="복사한 코드나 링크를 여기에 붙여넣기" style="width:100%;min-height:70px;margin-top:8px;border-radius:12px;border:1px solid var(--track);padding:10px;font-size:14px"></textarea>
+<button class="go a" id="sy-go" style="margin:8px 0 0;min-height:52px;font-size:16px;padding:12px">가져와서 합치기</button>
+<div id="sy-msg" style="margin-top:8px;font-size:14px;font-weight:700"></div>
+</div>
 <button class="link" id="b-reset">풀이 기록 전부 지우기</button>
 </section>
 
@@ -171,6 +181,20 @@ function answer(k){
   $('b-next').onclick=()=>{R.i++;draw()};
 }
 $('b-quit').onclick=()=>{R.i=R.list.length;draw()};
+const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dec=s=>{s=s.trim();const m=s.match(/#r=([A-Za-z0-9_\-]+)/);if(m)s=m[1];s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))};
+const merge=inc=>{let add=0,upd=0;for(const id in inc){const a=REC[id],b=inc[id];if(!b||typeof b!=='object')continue;
+  if(!a){REC[id]=b;add++;continue}
+  const st=!!(a.st||b.st);if((b.n||0)>(a.n||0)){REC[id]=Object.assign({},b);upd++}else if((b.n||0)===(a.n||0)&&(b.w||0)>(a.w||0)){REC[id]=Object.assign({},b);upd++}
+  if(st)REC[id].st=true}
+  save();return [add,upd]};
+const copy=async s=>{try{await navigator.clipboard.writeText(s);return true}catch(e){const ta=$('sy-in');ta.value=s;ta.select();try{document.execCommand('copy');return true}catch(_){return false}}};
+const smsg=m=>{$('sy-msg').textContent=m};
+$('b-sync').onclick=()=>{$('sync').hidden=!$('sync').hidden;smsg('')};
+$('sy-link').onclick=async()=>{const u=location.origin+location.pathname+'#r='+enc(REC);smsg(await copy(u)?`링크 복사됨 (기록 ${Object.keys(REC).length}개). 다른 기기에서 열면 자동으로 합쳐집니다.`:'복사가 안 됐어요. 아래 칸의 내용을 직접 복사하세요.')};
+$('sy-code').onclick=async()=>{smsg(await copy(enc(REC))?`코드 복사됨 (기록 ${Object.keys(REC).length}개).`:'복사가 안 됐어요. 아래 칸의 내용을 직접 복사하세요.')};
+$('sy-go').onclick=()=>{try{const [a,u]=merge(dec($('sy-in').value));$('sy-in').value='';smsg(`합치기 완료: 새 기록 ${a}개, 갱신 ${u}개`);home();$('sync').hidden=false}catch(e){smsg('코드를 읽지 못했어요. 전체를 빠짐없이 붙여넣었는지 확인하세요.')}};
+if(/#r=/.test(location.hash)){try{const [a,u]=merge(dec(location.hash));history.replaceState(null,'',location.pathname);home();$('sync').hidden=false;smsg(`다른 기기 기록을 합쳤어요: 새 기록 ${a}개, 갱신 ${u}개`)}catch(e){}}
 document.addEventListener('keydown',e=>{
   if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing&&!/^[0-9]$/.test(e.key))return;
   const k=e.key,lk=k.toLowerCase(),click=id=>{const b=$(id);if(b&&!b.hidden&&b.offsetParent!==null){b.click();return true}return false};
