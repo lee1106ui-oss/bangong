@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 button:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.kh{display:none;margin-top:14px;font-size:12px;color:var(--sub,#8b95a1);text-align:center}@media (min-width:700px) and (hover:hover){.kh{display:block}}
 </style>
 <style>:root{--field:light-dark(#f2f4f6,#101317);--onf:light-dark(#191f28,#eef1f5);--onf2:light-dark(#6b7684,#9aa4b2);--ga:#3182f6;--onga:#fff;--gb:light-dark(#fff,#1c2128);--ongb:#3182f6;--acc:#3182f6;--hit:#3182f6;--glass:light-dark(#fff,#1c2128);--track:light-dark(#e5e8eb,#2b313a)}.sheet{box-shadow:0 4px 20px rgba(0,20,60,.06)}</style><style>:root,:root[data-theme],:root[data-theme=dark]{color-scheme:light!important}</style></head>
 <body>
@@ -152,7 +153,7 @@ function draw(){
   const opts=R.perm.map(k=>base[k]);
   $('sheet').innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px"><span class="tag">${esc(label(it))}</span><button class="star${REC[it.id]?.st?' on':''}" id="b-star" aria-label="헷갈림 표시">${REC[it.id]?.st?'★':'☆'} 헷갈림</button></div><p class="qt">${esc(it.q)}</p>
   <div class="${it.t==='ox'?'ox':''}" id="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>
-  <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div>`;
+  <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div><div class="kh">키보드: 1~4 답 · O/X · 0 모르겠음 · S 건너뛰기 · F 헷갈림 · Enter 다음</div>`;
   $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!R.done)answer(+b.dataset.k)};
   $('b-unk').onclick=()=>{if(!R.done)answer(-1)};
   $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;REC[it.id]=r;save();const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
@@ -170,6 +171,21 @@ function answer(k){
   $('b-next').onclick=()=>{R.i++;draw()};
 }
 $('b-quit').onclick=()=>{R.i=R.list.length;draw()};
+document.addEventListener('keydown',e=>{
+  if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing&&!/^[0-9]$/.test(e.key))return;
+  const k=e.key,lk=k.toLowerCase(),click=id=>{const b=$(id);if(b&&!b.hidden&&b.offsetParent!==null){b.click();return true}return false};
+  if(k==='Enter'){if(click('b-next')||click('b-home'))e.preventDefault();return}
+  if(R.done||!$('opts'))return;
+  const opts=[...document.querySelectorAll('#opts .opt')];
+  let n=-1;
+  if(/^[1-4]$/.test(k))n=+k-1;
+  else if(opts.length===2&&(lk==='o'||k==='ㅐ'))n=0;
+  else if(opts.length===2&&(lk==='x'||k==='ㅌ'))n=1;
+  if(n>=0&&n<opts.length){e.preventDefault();opts[n].click();return}
+  if(k==='0'||k==='?'||lk==='u'||k==='ㅕ'){e.preventDefault();click('b-unk');return}
+  if(lk==='s'||k==='ㄴ'){e.preventDefault();click('b-skip');return}
+  if(lk==='f'||k==='ㄹ'||k==='*'){e.preventDefault();click('b-star');return}
+});
 home();
 }
 </script>
