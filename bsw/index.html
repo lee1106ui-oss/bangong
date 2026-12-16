@@ -112,7 +112,7 @@ main{max-width:880px;padding-top:30px}
 .xp{font-size:15px;line-height:1.7;color:var(--ink);background:light-dark(#f4f7fd,#1d2330);border-radius:12px;padding:12px 14px;margin-top:10px}
 @media (min-width:900px) and (hover:hover){.xp{font-size:17px}}
 </style>
-<div class="top"><span id="pos"></span><span id="live"></span><button class="x" id="b-quit">그만</button></div>
+<div class="top"><span id="pos"></span><span id="live"></span><span style="display:flex;gap:8px"><button class="x" id="b-tohome">처음 화면</button><button class="x" id="b-quit">그만</button></span></div>
 <div class="prog"><i id="bar"></i></div>
 <div class="sheet" id="sheet"></div>
 </section>
@@ -168,7 +168,7 @@ $('b-list').onclick=()=>{
   $('rv-n').textContent=`틀린 문제 ${L.length}개`;
   $('rv-list').innerHTML=L.map((i,n)=>{const c=cIdx(i),opts=i.t==='ox'?['O','X']:i.o;return `<div class="rv"><span class="tag">${n+1}. ${esc(label(i))} · ${REC[i.id].l==='u'?'모름':'틀림'} ${REC[i.id].w}회</span><div class="qt" style="font-size:16px;margin:0 0 8px">${esc(i.q)}</div>${opts.map((o,k)=>`<div class="o${k===c?' c':''}">${i.t==='ox'?'':NUM[k]+' '}${esc(o)}${k===c?' ✓':''}</div>`).join('')}${i.x?`<div class="xp">${esc(i.x)}</div>`:''}<div class="why">${i.oe?i.oe.map((e,k)=>NUM[k]+' '+esc(e)).join('<br>'):esc(i.why)}</div>${exHTML(i)}</div>`}).join('');
 };
-$('rv-back').onclick=home;
+$('rv-back').onclick=home;$('b-tohome').onclick=()=>{$('quiz').hidden=true;home()};
 $('b-reset').onclick=()=>{const b=$('b-reset');if(b.dataset.c){REC={};save();delete b.dataset.c;b.textContent='풀이 기록 전부 지우기';home()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 기록이 전부 지워집니다'}};
 
 let R=null;
