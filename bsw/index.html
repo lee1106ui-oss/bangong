@@ -6,7 +6,7 @@
 <title>브생원 기말 대비</title>
 <meta name="color-scheme" content="light"><meta name="claude:search" content="브랜드생성의 원리 기말고사 대비 문제 풀이 앱. 4지선다와 O/X 문제를 풀면 바로 채점되고, 틀린 문제만 모아 다시 풀 수 있다. 코발트 블루 바탕에 흰 카드로 된 휴대폰용 퀴즈 화면.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;--field:light-dark(#1f3fd6,#13235f);--paper:light-dark(#ffffff,#171a26);--ink:light-dark(#121420,#eceef6);--mute:light-dark(#5d6378,#9aa1b8);--line:light-dark(#e1e4ee,#2c3144);--hit:#c6ff3d;--onf:#fff;--onf2:#dfe5ff;--ga:#c6ff3d;--onga:#101a00;--gb:#fff;--ongb:#1f3fd6;--acc:#1f3fd6;--glass:rgba(255,255,255,.1);--track:rgba(255,255,255,.22);--ok:light-dark(#11804a,#58d896);--bad:light-dark(#d2321f,#ff6b5a);--okbg:light-dark(#e3f6eb,#11301f);--badbg:light-dark(#fde8e5,#3a1712)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -45,6 +45,7 @@ main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
 <button class="go b" id="b-wrong">틀린 문제만 다시 풀기<small id="s-wrong"></small></button>
 <button class="link" id="b-star-go" style="display:block"></button>
 <button class="go c" id="b-list">틀린 문제 복습하기<small id="s-list"></small></button>
+<div id="sy-badge" style="text-align:center;font-size:13px;font-weight:700;color:var(--onf);opacity:.8;min-height:4px"></div>
 <button class="link" id="b-sync" style="display:block">다른 기기로 풀이 기록 옮기기</button>
 <div id="sync" hidden style="background:var(--glass);border-radius:18px;padding:16px;color:var(--onf);margin:4px 0 10px">
 <b style="font-size:16px">① 기록이 있는 기기에서</b>
@@ -172,7 +173,7 @@ $('b-reset').onclick=()=>{const b=$('b-reset');if(b.dataset.c){REC={};save();del
 
 let R=null;
 function start(list,mode){R={list,mode,i:0,o:0,x:0,u:0,s:0};$('home').hidden=true;$('quiz').hidden=false;draw()}
-function mark(id,l){const r=REC[id]||{n:0,w:0};r.n++;if(l==='x'||l==='u')r.w++;r.l=l;REC[id]=r;save()}
+function mark(id,l){const r=REC[id]||{n:0,w:0};r.n++;if(l==='x'||l==='u')r.w++;r.l=l;REC[id]=r;save();spush(id)}
 function live(){$('pos').textContent=Math.min(R.i+1,R.list.length)+' / '+R.list.length;$('live').textContent=`맞음 ${R.o} · 틀림 ${R.x+R.u}`;$('bar').style.width=(R.i/R.list.length*100)+'%'}
 function draw(){
   scrollTo(0,0);live();
@@ -192,7 +193,7 @@ function draw(){
   <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div><div class="kh">키보드: 1~4 답 · O/X · 0 모르겠음 · S 건너뛰기 · F 헷갈림 · Enter 다음</div>`;
   $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!R.done)answer(+b.dataset.k)};
   $('b-unk').onclick=()=>{if(!R.done)answer(-1)};
-  $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;REC[it.id]=r;save();const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
+  $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;REC[it.id]=r;save();spush(it.id);const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
   $('b-skip').onclick=()=>{if(R.done)return;if(R.mode==='all')mark(it.id,'s');R.s++;R.i++;draw()};
 }
 function answer(k){
@@ -207,6 +208,29 @@ function answer(k){
   $('b-next').onclick=()=>{R.i++;draw()};
 }
 $('b-quit').onclick=()=>{R.i=R.list.length;draw()};
+
+/* 클로드 계정 자동 동기화 (claude.ai에서 열었을 때만) */
+let SY=null;const SQ=new Set();let SBUSY=false;
+const spush=id=>{if(!SY)return;SQ.add(id);sflush()};
+async function sflush(){if(SBUSY||!SY)return;SBUSY=true;try{while(SQ.size){const id=SQ.values().next().value;SQ.delete(id);const r=REC[id];if(!r)continue;try{await SY.db.doc(SY.col+'/'+id).set({n:r.n||0,w:r.w||0,l:r.l||'',st:!!r.st,t:Date.now()})}catch(e){SQ.add(id);setTimeout(()=>{SBUSY=false;sflush()},5000);return}}}finally{SBUSY=false}}
+const sbadge=m=>{const b=$('sy-badge');if(b)b.textContent=m};
+(async()=>{try{
+  if(!window.claude||typeof claude.use!=='function')return;
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user)return;
+  const uid=await user.id();if(!uid)return;
+  const col='data/users/'+uid;let first=true;
+  db.collection(col).onSnapshot(snap=>{
+    if(first&&snap.metadata&&snap.metadata.fromCache)return;
+    const inc={};snap.docs.forEach(d=>{const v=d.data();inc[d.id]={n:v.n,w:v.w,l:v.l,st:!!v.st}});
+    merge(inc);
+    if(first){first=false;SY={db,col};
+      for(const id in REC){const a=REC[id],b=inc[id];if(!b||(a.n||0)>(b.n||0)||(!!a.st)!==(!!b.st))SQ.add(id)}
+      sflush();sbadge('계정 동기화 켜짐');}
+    if(!$('home').hidden)home();
+  },()=>sbadge(''));
+}catch(e){}})();
+
 const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const dec=s=>{s=s.trim();const m=s.match(/#r=([A-Za-z0-9_\-]+)/);if(m)s=m[1];s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))};
 const merge=inc=>{let add=0,upd=0;for(const id in inc){const a=REC[id],b=inc[id];if(!b||typeof b!=='object')continue;
