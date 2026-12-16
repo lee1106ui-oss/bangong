@@ -243,7 +243,7 @@ const smsg=m=>{$('sy-msg').textContent=m};
 $('b-sync').onclick=()=>{$('sync').hidden=!$('sync').hidden;smsg('')};
 $('sy-link').onclick=async()=>{const u=location.origin+location.pathname+'#r='+enc(REC);smsg(await copy(u)?`링크 복사됨 (기록 ${Object.keys(REC).length}개). 다른 기기에서 열면 자동으로 합쳐집니다.`:'복사가 안 됐어요. 아래 칸의 내용을 직접 복사하세요.')};
 $('sy-code').onclick=async()=>{smsg(await copy(enc(REC))?`코드 복사됨 (기록 ${Object.keys(REC).length}개).`:'복사가 안 됐어요. 아래 칸의 내용을 직접 복사하세요.')};
-$('sy-go').onclick=()=>{try{const [a,u]=merge(dec($('sy-in').value));$('sy-in').value='';smsg(`합치기 완료: 새 기록 ${a}개, 갱신 ${u}개`);home();$('sync').hidden=false}catch(e){smsg('코드를 읽지 못했어요. 전체를 빠짐없이 붙여넣었는지 확인하세요.')}};
+$('sy-go').onclick=()=>{try{const _inc=dec($('sy-in').value);const [a,u]=merge(_inc);Object.keys(_inc).forEach(spush);$('sy-in').value='';smsg(`합치기 완료: 새 기록 ${a}개, 갱신 ${u}개`);home();$('sync').hidden=false}catch(e){smsg('코드를 읽지 못했어요. 전체를 빠짐없이 붙여넣었는지 확인하세요.')}};
 if(/#r=/.test(location.hash)){try{const [a,u]=merge(dec(location.hash));history.replaceState(null,'',location.pathname);home();$('sync').hidden=false;smsg(`다른 기기 기록을 합쳤어요: 새 기록 ${a}개, 갱신 ${u}개`)}catch(e){}}
 document.addEventListener('keydown',e=>{
   if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing&&!/^[0-9]$/.test(e.key))return;
