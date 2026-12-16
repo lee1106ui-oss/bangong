@@ -43,7 +43,7 @@ main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
 <div class="n" id="sum"></div></div>
 <button class="go a" id="b-all">문제 풀기<small id="s-all"></small></button>
 <button class="go b" id="b-wrong">틀린 문제만 다시 풀기<small id="s-wrong"></small></button>
-<button class="link" id="b-focus" style="display:block"></button>
+<button class="link" id="b-focus" hidden></button>
 <button class="link" id="b-ever" style="display:block"></button>
 <button class="link" id="b-star-go" style="display:block"></button>
 <button class="go c" id="b-list">틀린 문제 복습하기<small id="s-list"></small></button>
@@ -159,7 +159,7 @@ function home(){
   $('sum').innerHTML=`<b>${P.length}</b>문제 중 <b>${done.length}</b>개 풀었음<br>지금 맞힌 상태 ${ok} · 틀린 모음 ${w}`;
   $('s-all').textContent=fresh?`안 푼 문제 ${fresh}개부터 섞어서`:'전부 풀었음 · 전체를 다시 섞어서';
   $('s-wrong').textContent=w?`${w}문제 · 맞히면 목록에서 빠짐`:'아직 틀린 문제가 없음';
-  const FS=['틀린 개념 집중','헷갈린 개념 집중'];const fc=P.filter(i=>FS.includes(i.src)),fl=fc.filter(i=>!REC[i.id]||REC[i.id].l!=='o').length;$('b-focus').textContent=`🎯 내가 틀리거나 헷갈린 개념 집중 문제 ${fc.length}개 (아직 못 맞힌 ${fl}개)`;$('b-focus').style.display=fc.length?'block':'none';
+  const FS=['틀린 개념 집중','헷갈린 개념 집중'];const fc=P.filter(i=>FS.includes(i.src)),fl=fc.filter(i=>!REC[i.id]||REC[i.id].l!=='o').length;$('b-focus').textContent=`🎯 내가 틀리거나 헷갈린 개념 집중 문제 ${fc.length}개 (아직 못 맞힌 ${fl}개)`;$('b-focus').style.display='none';
   const ev=P.filter(i=>(REC[i.id]?.w||0)>0||REC[i.id]?.st).length;$('b-ever').textContent=ev?`↺ 한 번이라도 틀렸거나 헷갈린 ${ev}문제 다시 풀기 (많이 틀린 순)`:'↺ 한 번이라도 틀렸거나 헷갈림 표시한 문제가 여기 모입니다';$('b-ever').disabled=!ev;
   const sc=P.filter(i=>REC[i.id]?.st).length;$('b-star-go').textContent=sc?`★ 헷갈림 표시한 ${sc}문제 풀기`:'★ 문제 화면 위 "헷갈림"을 누르면 여기 모입니다';$('b-star-go').disabled=!sc;
   $('b-wrong').disabled=!w;$('b-list').disabled=!w;$('s-list').textContent=w?`${w}문제 · 정답과 해설을 읽으며 정리`:'아직 틀린 문제가 없음';
