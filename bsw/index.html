@@ -131,7 +131,8 @@ let REC={};try{REC=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){REC={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(REC))}catch(e){}};
 const NUM='①②③④';
 let WK='all';try{WK=localStorage.getItem('bsw-wk')||'all'}catch(e){}
-const WKS=[['jy','약점 공략·지엽'],['fx','방금 틀림·헷갈림'],['new','새로 만든 문제'],['all','전체'],['2','2주차'],['3','3주차'],['4','4주차'],['12','12주차'],['13','13주차'],['종합','종합']];
+if(WK==='fx')WK='all';
+const WKS=[['all','전체'],['jy','약점 공략·지엽'],['new','새로 만든 문제'],['2','2주차'],['3','3주차'],['4','4주차'],['12','12주차'],['13','13주차'],['종합','종합']];
 const inWK=(i,v)=>v==='all'||(v==='new'?i.nw:v==='fx'?i.fx:v==='jy'?i.jy:i.w===v);
 const pool=()=>IT.filter(i=>inWK(i,WK));
 const wrongs=()=>pool().filter(i=>{const l=REC[i.id]?.l;return l==='x'||l==='u'});
