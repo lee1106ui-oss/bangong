@@ -306,11 +306,11 @@ const SC=JSON.parse(document.getElementById('sdata').textContent);
 const BAD=/옳은 것|옳지 않은|아닌 것|틀린 것|적절한 것|적절하지|맞는 것|바른 것|연결|짝지|모두 고른|해당하지 않는|거리가 먼|다음 중|보기 중|해당하는 것은|가장 가까운/;
 const NC=IT.filter(i=>i.t==='mc'&&!BAD.test(i.q)).map(i=>({id:'N-'+i.id,k:'n',w:i.w,src:label(i),q:i.q,a:i.o[i.a-1],c:i.why||i.x||''}));
 const ALL=SC.concat(NC);
-const MODES=[['w','1단계 · 백지 테스트','슬라이드·단원 제목만 보고 내용을 전부 떠올려 써 보세요. 막히는 단원이 오늘의 약점입니다.',1],
- ['b','2단계 · 교안 빈칸','교안 문장 그대로, 핵심 용어 자리가 비어 있습니다. 직접 써서 확인하세요.',1],
- ['l','3단계 · 강의 빈칸 (지엽)','교수님 강의 설명 문장에서 용어를 비웠습니다. 1등을 가르는 구간입니다.',1],
- ['n','4단계 · 보기 가리고 풀기','앱의 4지선다 문제를 보기 없이 냅니다. 답을 떠올린 뒤 확인하세요.',1],
- ['a','5단계 · 화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 흐름·순서 확인용입니다.',1]];
+const MODES=[['b','1단계 · 교안 빈칸','교안 문장 그대로, 핵심 용어 자리가 비어 있습니다. 직접 써서 확인하세요.',1],
+ ['l','2단계 · 강의 빈칸 (지엽)','교수님 강의 설명 문장에서 용어를 비웠습니다. 1등을 가르는 구간입니다.',1],
+ ['n','3단계 · 보기 가리고 풀기','앱의 4지선다 문제를 보기 없이 냅니다. 답을 떠올린 뒤 확인하세요.',1],
+ ['a','4단계 · 화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 흐름·순서 확인용입니다.',1],
+ ['w','(선택) 백지 테스트','어려우면 안 해도 됩니다. 단계 순서와 5단계 집계에서 빠져 있습니다.',1]];
 let SWK='all';
 const SWKS=[['all','전체'],['2','2주차'],['3','3주차'],['4','4주차'],['12','12주차'],['13','13주차']];
 const sIn=c=>SWK==='all'||c.w===SWK;
@@ -322,19 +322,19 @@ const nz=t=>String(t||'').toLowerCase().replace(/[\s·\-()'"‘’“”.,:;!?~\
 function smenu(){
   $('home').hidden=true;$('study').hidden=false;$('st-menu').hidden=false;$('st-run').hidden=true;scrollTo(0,0);
   $('st-wk').innerHTML=SWKS.map(([v,t])=>`<button data-v="${v}" class="${v===SWK?'on':''}">${t}</button>`).join('');
-  const nxt=MODES.find(([k])=>ALL.some(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o'));
-  const badAll=ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l)).length;
-  const head=nxt?`<button class="go a" id="st-next-step" data-k="${nxt[0]}" style="margin:0 0 6px">▶ 순서대로 이어서 하기<small>지금: ${nxt[1]}</small></button>`:`<button class="go a" id="st-bad-all" style="margin:0 0 6px" ${badAll?'':'disabled'}>▶ 6단계 · 전체 틀림·모름만 (${badAll})<small>5단계까지 끝! 0개가 될 때까지 반복</small></button>`;
+  const nxt=MODES.filter(m=>m[0]!=='w').find(([k])=>ALL.some(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o'));
+  const badAll=ALL.filter(c=>c.k!=='w'&&sIn(c)&&['x','u'].includes(REC[c.id]?.l)).length;
+  const head=nxt?`<button class="go a" id="st-next-step" data-k="${nxt[0]}" style="margin:0 0 6px">▶ 순서대로 이어서 하기<small>지금: ${nxt[1]}</small></button>`:`<button class="go a" id="st-bad-all" style="margin:0 0 6px" ${badAll?'':'disabled'}>▶ 5단계 · 전체 틀림·모름만 (${badAll})<small>4단계까지 끝! 0개가 될 때까지 반복</small></button>`;
   $('st-modes').innerHTML=head+MODES.map(([k,t,d])=>{const L=ALL.filter(c=>c.k===k&&sIn(c)),ok=L.filter(c=>REC[c.id]?.l==='o').length,bad=L.filter(c=>['x','u'].includes(REC[c.id]?.l)).length,left=L.length-ok;
     return `<div class="sm"><h3>${t} <small style="font-weight:700;color:var(--mute);font-size:14px">${L.length}개</small></h3><p>${d}<br><b style="color:var(--ink)">맞음 ${ok} · 틀림/모름 ${bad} · 남은 것 ${left}</b>${bad?`<br><span style="color:var(--bad);font-weight:700">틀림/모름 주차별: ${wkLine(L.filter(c=>['x','u'].includes(REC[c.id]?.l)))}</span>`:''}</p><div class="row"><button data-k="${k}" data-m="go" ${left?'':'disabled'}>${ok||bad?'이어서 풀기':'시작'} (${left})</button><button class="g" data-k="${k}" data-m="bad" ${bad?'':'disabled'}>틀림·모름만 (${bad})</button></div></div>`}).join('')+
-    `<div class="sm"><div class="row"><button class="g" id="st-rev" ${badAll?'':'disabled'}>틀린·모른 카드 주차별로 보기 (${badAll})</button></div></div><div class="sm"><p style="margin:0 0 8px"><b style="color:var(--ink)">6단계</b> 다 끝나면 맨 위 버튼이 '전체 틀림·모름만'으로 바뀝니다. 그다음 앱 문제의 '한 번이라도 틀림'과 틀린 11문제 암기노트로 마무리하세요.</p><div class="row"><button class="g" id="st-mix">5가지 전부 섞어서 풀기 (${ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
+    `<div class="sm"><div class="row"><button class="g" id="st-rev" ${badAll?'':'disabled'}>틀린·모른 카드 주차별로 보기 (${badAll})</button></div></div><div class="sm"><p style="margin:0 0 8px"><b style="color:var(--ink)">5단계</b> 다 끝나면 맨 위 버튼이 '전체 틀림·모름만'으로 바뀝니다. 그다음 앱 문제의 '한 번이라도 틀림'과 틀린 11문제 암기노트로 마무리하세요.</p><div class="row"><button class="g" id="st-mix">4가지 전부 섞어서 풀기 (${ALL.filter(c=>c.k!=='w'&&sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
 }
 $('st-wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;SWK=b.dataset.v;try{localStorage.setItem('bsw-swk',SWK)}catch(_){}smenu()};
 $('st-modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='st-rev'){srev();return}
-  if(b.id==='st-bad-all'){sstart(shuffle(ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l))));return}
+  if(b.id==='st-bad-all'){sstart(shuffle(ALL.filter(c=>c.k!=='w'&&sIn(c)&&['x','u'].includes(REC[c.id]?.l))));return}
   if(b.id==='st-next-step'){const k=b.dataset.k,ord=MODES.find(m=>m[0]===k)[3];let L=ALL.filter(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o');if(ord){const un=L.filter(c=>!REC[c.id]),se=L.filter(c=>REC[c.id]);L=shuffle(un).concat(shuffle(se))}sstart(L);return}
-  if(b.id==='st-mix'){sstart(shuffle(ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o')));return}
+  if(b.id==='st-mix'){sstart(shuffle(ALL.filter(c=>c.k!=='w'&&sIn(c)&&REC[c.id]?.l!=='o')));return}
   const k=b.dataset.k,ord=MODES.find(m=>m[0]===k)[3];let L=ALL.filter(c=>c.k===k&&sIn(c));
   L=b.dataset.m==='bad'?L.filter(c=>['x','u'].includes(REC[c.id]?.l)):L.filter(c=>REC[c.id]?.l!=='o');
   if(ord){const un=L.filter(c=>!REC[c.id]),se=L.filter(c=>REC[c.id]);L=shuffle(un).concat(shuffle(se))}
@@ -343,7 +343,7 @@ $('b-study').onclick=smenu;$('st-back').onclick=home;$('st-tomenu').onclick=smen
 $('st-quit').onclick=()=>{S.i=S.list.length;sdraw()};
 function sstart(list){if(!list.length)return;S={list,i:0,o:0,x:0,u:0,s:0,bad:[]};$('st-menu').hidden=true;$('st-run').hidden=false;sdraw()}
 function slive(){$('st-pos').textContent=Math.min(S.i+1,S.list.length)+' / '+S.list.length;$('st-live').textContent=`맞음 ${S.o} · 틀림 ${S.x+S.u}`;$('st-bar').style.width=(S.i/S.list.length*100)+'%'}
-const KN={w:'1 백지 테스트',b:'2 교안 빈칸',l:'3 강의 빈칸',n:'4 보기 가리고',a:'5 화살표'};
+const KN={w:'백지 테스트',b:'1 교안 빈칸',l:'2 강의 빈칸',n:'3 보기 가리고',a:'4 화살표'};
 function sdraw(){
   scrollTo(0,0);slive();S.done=false;
   if(S.i>=S.list.length){const t=S.o+S.x+S.u;$('st-bar').style.width='100%';
@@ -364,7 +364,7 @@ function sdraw(){
   $('st-skip').onclick=()=>{if(S.done)return;S.s++;S.i++;sdraw()};
 }
 const revHTML=L=>byWk(L).map(([w,a])=>`<div style="margin-top:14px"><div style="font-weight:900;font-size:16px;color:var(--acc);border-bottom:2px solid var(--line);padding-bottom:4px">${w==='종합'?'종합':w+'주차'} <small style="color:var(--mute)">${a.length}개</small></div>${a.map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.6"><div style="font-size:12px;color:var(--mute);font-weight:700">${esc(KN[c.k]+' · '+c.src)}</div><div style="white-space:pre-wrap">${esc(c.k==='w'?'📄 '+c.q:c.q).replace(/［　　　］/g,'<b style="color:var(--bad)">［ ？ ］</b>')}</div><div style="white-space:pre-wrap;margin-top:4px"><b style="color:var(--ok)">정답</b> ${esc(c.a)}</div></div>`).join('')}</div>`).join('');
-function srev(){const L=ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l));$('st-menu').hidden=true;$('st-run').hidden=false;scrollTo(0,0);
+function srev(){const L=ALL.filter(c=>c.k!=='w'&&sIn(c)&&['x','u'].includes(REC[c.id]?.l));$('st-menu').hidden=true;$('st-run').hidden=false;scrollTo(0,0);
   $('st-pos').textContent='틀린·모른 카드 '+L.length+'개';$('st-live').textContent='';$('st-bar').style.width='0';
   $('st-sheet').innerHTML=`<p style="margin:0;color:var(--bad);font-weight:800">${wkLine(L)}</p>${revHTML(L)}<button class="next" id="st-end">공부 도구 목록</button>`;$('st-end').onclick=smenu}
 function sgrade(l){const c=S.list[S.i];mark(c.id,l);S[l]++;if(l!=='o')S.bad.push(c);S.i++;sdraw()}
@@ -388,7 +388,7 @@ document.addEventListener('keydown',e=>{
   if(S&&S.done){if(e.key==='1'){e.preventDefault();click('st-o')}else if(e.key==='2'){e.preventDefault();click('st-x')}}
   else if(e.key==='0'){e.preventDefault();click('st-unk')}
 });
-const sstat=()=>{const L=ALL,ok=L.filter(c=>REC[c.id]?.l==='o').length;$('s-study').textContent=`카드 ${L.length}개 · 맞음 ${ok} · 남은 것 ${L.length-ok}`};
+const sstat=()=>{const L=ALL.filter(c=>c.k!=='w'),ok=L.filter(c=>REC[c.id]?.l==='o').length;$('s-study').textContent=`카드 ${L.length}개 · 맞음 ${ok} · 남은 것 ${L.length-ok}`};
 home();
 }
 </script>
