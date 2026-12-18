@@ -230,7 +230,7 @@ function draw(){
   const opts=R.perm.map(k=>base[k]);
   $('sheet').innerHTML=`<div style="display:flex;align-items:flex-start;gap:8px"><span class="tag">${esc(label(it))}</span><button class="star${REC[it.id]?.st?' on':''}" id="b-star" aria-label="헷갈림 표시">${REC[it.id]?.st?'★':'☆'} 헷갈림</button></div><p class="qt">${esc(it.q)}</p>
   <div class="${it.t==='ox'?'ox':''}" id="opts">${opts.map((o,k)=>`<button class="opt" data-k="${k}"><b>${k+1}</b><span>${esc(o)}</span></button>`).join('')}</div>
-  <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div><div class="kh">키보드: 1~4 답 · O/X · 0 모르겠음 · S 건너뛰기 · F 헷갈림 · Enter 다음</div>`;
+  <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div><div class="kh">키보드: 1~4 답 · O/X · 0 모르겠음 · S 건너뛰기 · F 헷갈림 · 다음: E · Space · → · Enter</div>`;
   $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!R.done)answer(+b.dataset.k)};
   $('b-unk').onclick=()=>{if(!R.done)answer(-1)};
   $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;REC[it.id]=r;save();spush(it.id);const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
@@ -288,7 +288,7 @@ if(/#r=/.test(location.hash)){try{const [a,u]=merge(dec(location.hash));history.
 document.addEventListener('keydown',e=>{
   if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing&&!/^[0-9]$/.test(e.key))return;
   const k=e.key,lk=k.toLowerCase(),click=id=>{const b=$(id);if(b&&!b.hidden&&b.offsetParent!==null){b.click();return true}return false};
-  if(k==='Enter'){if(click('b-next')||click('b-home'))e.preventDefault();return}
+  if(k==='Enter'||k===' '||k==='ArrowRight'||(R&&R.done&&(lk==='e'||k==='ㄷ'||lk==='n'||k==='ㅜ'))){if(click('b-next')||click('b-home'))e.preventDefault();else if(k===' ')e.preventDefault();return}
   if(R.done||!$('opts'))return;
   const opts=[...document.querySelectorAll('#opts .opt')];
   let n=-1;
