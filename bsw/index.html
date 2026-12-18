@@ -306,11 +306,11 @@ const SC=JSON.parse(document.getElementById('sdata').textContent);
 const BAD=/옳은 것|옳지 않은|아닌 것|틀린 것|적절한 것|적절하지|맞는 것|바른 것|연결|짝지|모두 고른|해당하지 않는|거리가 먼|다음 중|보기 중|해당하는 것은|가장 가까운/;
 const NC=IT.filter(i=>i.t==='mc'&&!BAD.test(i.q)).map(i=>({id:'N-'+i.id,k:'n',w:i.w,src:label(i),q:i.q,a:i.o[i.a-1],c:i.why||i.x||''}));
 const ALL=SC.concat(NC);
-const MODES=[['b','교안 빈칸','교안 문장 그대로, 핵심 용어 자리가 비어 있습니다. 직접 써서 확인하세요.',1],
- ['l','강의 빈칸 (지엽)','교수님 강의 설명 문장에서 용어를 비웠습니다. 남들이 놓치는 부분입니다.',1],
- ['n','보기 가리고 풀기','앱의 4지선다 문제를 보기 없이 냅니다. 답을 떠올린 뒤 확인하세요.',1],
- ['a','화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 순서대로 나옵니다.',0],
- ['w','백지 테스트','슬라이드·단원 제목만 보고 내용을 전부 떠올려 써 보세요. 그다음 원문과 비교합니다.',0]];
+const MODES=[['w','1단계 · 백지 테스트','슬라이드·단원 제목만 보고 내용을 전부 떠올려 써 보세요. 막히는 단원이 오늘의 약점입니다.',0],
+ ['b','2단계 · 교안 빈칸','교안 문장 그대로, 핵심 용어 자리가 비어 있습니다. 직접 써서 확인하세요.',1],
+ ['l','3단계 · 강의 빈칸 (지엽)','교수님 강의 설명 문장에서 용어를 비웠습니다. 1등을 가르는 구간입니다.',1],
+ ['n','4단계 · 보기 가리고 풀기','앱의 4지선다 문제를 보기 없이 냅니다. 답을 떠올린 뒤 확인하세요.',1],
+ ['a','5단계 · 화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 흐름·순서 확인용, 순서대로 나옵니다.',0]];
 let SWK='all';try{SWK=localStorage.getItem('bsw-swk')||'all'}catch(e){}
 const SWKS=[['all','전체'],['2','2주차'],['3','3주차'],['4','4주차'],['12','12주차'],['13','13주차']];
 const sIn=c=>SWK==='all'||c.w===SWK;
@@ -319,12 +319,17 @@ const nz=t=>String(t||'').toLowerCase().replace(/[\s·\-()'"‘’“”.,:;!?~\
 function smenu(){
   $('home').hidden=true;$('study').hidden=false;$('st-menu').hidden=false;$('st-run').hidden=true;scrollTo(0,0);
   $('st-wk').innerHTML=SWKS.map(([v,t])=>`<button data-v="${v}" class="${v===SWK?'on':''}">${t}</button>`).join('');
-  $('st-modes').innerHTML=MODES.map(([k,t,d])=>{const L=ALL.filter(c=>c.k===k&&sIn(c)),ok=L.filter(c=>REC[c.id]?.l==='o').length,bad=L.filter(c=>['x','u'].includes(REC[c.id]?.l)).length,left=L.length-ok;
+  const nxt=MODES.find(([k])=>ALL.some(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o'));
+  const badAll=ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l)).length;
+  const head=nxt?`<button class="go a" id="st-next-step" data-k="${nxt[0]}" style="margin:0 0 6px">▶ 순서대로 이어서 하기<small>지금: ${nxt[1]}</small></button>`:`<button class="go a" id="st-bad-all" style="margin:0 0 6px" ${badAll?'':'disabled'}>▶ 6단계 · 전체 틀림·모름만 (${badAll})<small>5단계까지 끝! 0개가 될 때까지 반복</small></button>`;
+  $('st-modes').innerHTML=head+MODES.map(([k,t,d])=>{const L=ALL.filter(c=>c.k===k&&sIn(c)),ok=L.filter(c=>REC[c.id]?.l==='o').length,bad=L.filter(c=>['x','u'].includes(REC[c.id]?.l)).length,left=L.length-ok;
     return `<div class="sm"><h3>${t} <small style="font-weight:700;color:var(--mute);font-size:14px">${L.length}개</small></h3><p>${d}<br><b style="color:var(--ink)">맞음 ${ok} · 틀림/모름 ${bad} · 남은 것 ${left}</b></p><div class="row"><button data-k="${k}" data-m="go" ${left?'':'disabled'}>${ok||bad?'이어서 풀기':'시작'} (${left})</button><button class="g" data-k="${k}" data-m="bad" ${bad?'':'disabled'}>틀림·모름만 (${bad})</button></div></div>`}).join('')+
-    `<div class="sm"><div class="row"><button class="g" id="st-mix">5가지 전부 섞어서 풀기 (${ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
+    `<div class="sm"><p style="margin:0 0 8px"><b style="color:var(--ink)">6단계</b> 다 끝나면 맨 위 버튼이 '전체 틀림·모름만'으로 바뀝니다. 그다음 앱 문제의 '한 번이라도 틀림'과 틀린 11문제 암기노트로 마무리하세요.</p><div class="row"><button class="g" id="st-mix">5가지 전부 섞어서 풀기 (${ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
 }
 $('st-wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;SWK=b.dataset.v;try{localStorage.setItem('bsw-swk',SWK)}catch(_){}smenu()};
 $('st-modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='st-bad-all'){sstart(shuffle(ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l))));return}
+  if(b.id==='st-next-step'){const k=b.dataset.k,ord=MODES.find(m=>m[0]===k)[3];let L=ALL.filter(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o');if(ord){const un=L.filter(c=>!REC[c.id]),se=L.filter(c=>REC[c.id]);L=shuffle(un).concat(shuffle(se))}sstart(L);return}
   if(b.id==='st-mix'){sstart(shuffle(ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o')));return}
   const k=b.dataset.k,ord=MODES.find(m=>m[0]===k)[3];let L=ALL.filter(c=>c.k===k&&sIn(c));
   L=b.dataset.m==='bad'?L.filter(c=>['x','u'].includes(REC[c.id]?.l)):L.filter(c=>REC[c.id]?.l!=='o');
@@ -334,7 +339,7 @@ $('b-study').onclick=smenu;$('st-back').onclick=home;$('st-tomenu').onclick=smen
 $('st-quit').onclick=()=>{S.i=S.list.length;sdraw()};
 function sstart(list){if(!list.length)return;S={list,i:0,o:0,x:0,u:0,s:0};$('st-menu').hidden=true;$('st-run').hidden=false;sdraw()}
 function slive(){$('st-pos').textContent=Math.min(S.i+1,S.list.length)+' / '+S.list.length;$('st-live').textContent=`맞음 ${S.o} · 틀림 ${S.x+S.u}`;$('st-bar').style.width=(S.i/S.list.length*100)+'%'}
-const KN={b:'교안 빈칸',l:'강의 빈칸',n:'보기 가리고',a:'화살표',w:'백지 테스트'};
+const KN={w:'1 백지 테스트',b:'2 교안 빈칸',l:'3 강의 빈칸',n:'4 보기 가리고',a:'5 화살표'};
 function sdraw(){
   scrollTo(0,0);slive();S.done=false;
   if(S.i>=S.list.length){const t=S.o+S.x+S.u;$('st-bar').style.width='100%';
