@@ -214,9 +214,10 @@ $('b-reset').onclick=()=>{const b=$('b-reset');if(b.dataset.c){REC={};save();del
 
 let R=null;
 function start(list,mode){R={list,mode,i:0,o:0,x:0,u:0,s:0};$('home').hidden=true;$('quiz').hidden=false;draw()}
-function mark(id,l){const r=REC[id]||{n:0,w:0};r.n++;r.t=Date.now();if(l==='x'||l==='u')r.w++;r.l=l;REC[id]=r;save();spush(id)}
+let STT=null;
+function mark(id,l){const r=REC[id]||{n:0,w:0};r.n++;r.t=Date.now();if(l==='x'||l==='u')r.w++;r.l=l;if(l==='o'&&r.st&&STT!==id){r.st=false;const b=document.getElementById('b-star');if(b){b.classList.remove('on');b.textContent='☆ 헷갈림'}}REC[id]=r;save();spush(id)}
 function live(){$('pos').textContent=Math.min(R.i+1,R.list.length)+' / '+R.list.length;$('live').textContent=`맞음 ${R.o} · 틀림 ${R.x+R.u}`;$('bar').style.width=(R.i/R.list.length*100)+'%'}
-function draw(){
+function draw(){STT=null;
   scrollTo(0,0);live();
   if(R.i>=R.list.length){
     const t=R.o+R.x+R.u;$('bar').style.width='100%';
@@ -234,7 +235,7 @@ function draw(){
   <div class="two" id="two"><button id="b-unk">모르겠음</button><button id="b-skip">건너뛰기</button></div><div id="res"></div><div class="kh">키보드: 1~4 답 · O/X · 0 모르겠음 · S 건너뛰기 · F 헷갈림 · 다음: E · Space · → · Enter</div>`;
   $('opts').onclick=e=>{const b=e.target.closest('.opt');if(b&&!R.done)answer(+b.dataset.k)};
   $('b-unk').onclick=()=>{if(!R.done)answer(-1)};
-  $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;REC[it.id]=r;save();spush(it.id);const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
+  $('b-star').onclick=()=>{const r=REC[it.id]||{n:0,w:0};r.st=!r.st;r.t=Date.now();STT=it.id;REC[it.id]=r;save();spush(it.id);const b=$('b-star');b.classList.toggle('on',r.st);b.textContent=(r.st?'★':'☆')+' 헷갈림'};
   $('b-skip').onclick=()=>{if(R.done)return;if(R.mode==='all')mark(it.id,'s');R.s++;R.i++;draw()};
 }
 function answer(k){
@@ -263,10 +264,10 @@ const sbadge=m=>{const b=$('sy-badge');if(b)b.textContent=m};
   const col='data/users/'+uid;let first=true;
   db.collection(col).onSnapshot(snap=>{
     if(first&&snap.metadata&&snap.metadata.fromCache)return;
-    const inc={};snap.docs.forEach(d=>{const v=d.data();inc[d.id]={n:v.n,w:v.w,l:v.l,st:!!v.st}});
+    const inc={};snap.docs.forEach(d=>{const v=d.data();inc[d.id]={n:v.n,w:v.w,l:v.l,st:!!v.st,t:v.t||0}});
     merge(inc);
     if(first){first=false;SY={db,col};
-      for(const id in REC){const a=REC[id],b=inc[id];if(!b||(a.n||0)>(b.n||0)||(!!a.st)!==(!!b.st))SQ.add(id)}
+      for(const id in REC){const a=REC[id],b=inc[id];if(!b||(a.n||0)>(b.n||0)||((!!a.st)!==(!!b.st)&&(a.t||0)>(b.t||0)))SQ.add(id)}
       sflush();sbadge('계정 동기화 켜짐');}
     if(!$('home').hidden)home();
   },()=>sbadge(''));
@@ -276,8 +277,8 @@ const enc=o=>{const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.for
 const dec=s=>{s=s.trim();const m=s.match(/#r=([A-Za-z0-9_\-]+)/);if(m)s=m[1];s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u))};
 const merge=inc=>{let add=0,upd=0;for(const id in inc){const a=REC[id],b=inc[id];if(!b||typeof b!=='object')continue;
   if(!a){REC[id]=b;add++;continue}
-  const st=!!(a.st||b.st);if((b.n||0)>(a.n||0)){REC[id]=Object.assign({},b);upd++}else if((b.n||0)===(a.n||0)&&(b.w||0)>(a.w||0)){REC[id]=Object.assign({},b);upd++}
-  if(st)REC[id].st=true}
+  const newer=(b.t||0)>(a.t||0),st=newer?!!b.st:!!a.st,t=Math.max(a.t||0,b.t||0);if((b.n||0)>(a.n||0)){REC[id]=Object.assign({},b);upd++}else if((b.n||0)===(a.n||0)&&(b.w||0)>(a.w||0)){REC[id]=Object.assign({},b);upd++}
+  if(!!REC[id].st!==st){REC[id].st=st;upd++}REC[id].t=t}
   save();return [add,upd]};
 const copy=async s=>{try{await navigator.clipboard.writeText(s);return true}catch(e){const ta=$('sy-in');ta.value=s;ta.select();try{document.execCommand('copy');return true}catch(_){return false}}};
 const smsg=m=>{$('sy-msg').textContent=m};
