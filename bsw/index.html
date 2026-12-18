@@ -47,7 +47,7 @@ main{max-width:640px;margin:0 auto;padding:22px 16px 40px}
 <button class="link" id="b-ever" style="display:block"></button>
 <button class="link" id="b-star-go" style="display:block"></button>
 <button id="b-study" hidden></button><span id="s-study" hidden></span>
-<button class="go c" id="b-list">틀린 문제 복습하기<small id="s-list"></small></button>
+<button class="go c" id="b-list">틀린·헷갈린 문제 복습하기<small id="s-list"></small></button>
 <div id="sy-badge" style="text-align:center;font-size:13px;font-weight:700;color:var(--onf);opacity:.8;min-height:4px"></div>
 <button class="link" id="b-sync" style="display:block">다른 기기로 풀이 기록 옮기기</button>
 <div id="sync" hidden style="background:var(--glass);border-radius:18px;padding:16px;color:var(--onf);margin:4px 0 10px">
@@ -166,6 +166,7 @@ const WKS=[['all','전체'],['l2','강의 지엽 추가'],['an','오답 해부']
 const inWK=(i,v)=>v==='all'?i.g!=='an':v==='an'?i.g==='an':v==='l2'?i.g==='l2':(v==='new'?i.nw:v==='fx'?i.fx:v==='jy'?i.jy:i.w===v&&i.g!=='an');
 const pool=()=>IT.filter(i=>inWK(i,WK));
 const wrongs=()=>pool().filter(i=>{const l=REC[i.id]?.l;return l==='x'||l==='u'});
+const revs=()=>pool().filter(i=>{const r=REC[i.id];return r&&(r.l==='x'||r.l==='u'||r.st)});
 const label=i=>(i.w==='종합'?'종합':i.w+'주차');
 const cIdx=i=>i.t==='ox'?(i.a==='O'?0:1):i.a-1;
 
@@ -195,7 +196,7 @@ function home(){
   const FS=['틀린 개념 집중','헷갈린 개념 집중'];const fc=P.filter(i=>FS.includes(i.src)),fl=fc.filter(i=>!REC[i.id]||REC[i.id].l!=='o').length;$('b-focus').textContent=`🎯 내가 틀리거나 헷갈린 개념 집중 문제 ${fc.length}개 (아직 못 맞힌 ${fl}개)`;$('b-focus').style.display='none';
   const ev=P.filter(i=>EV(i)).length;$('b-ever').textContent=ev?`↺ 한 번이라도 틀렸거나 헷갈린 ${ev}문제 다시 풀기 (많이 틀린 순)`:'↺ 한 번이라도 틀렸거나 헷갈림 표시한 문제가 여기 모입니다';$('b-ever').disabled=!ev;
   const sc=P.filter(i=>REC[i.id]?.st).length;$('b-star-go').textContent=sc?`★ 헷갈림 표시한 ${sc}문제 풀기`:'★ 문제 화면 위 "헷갈림"을 누르면 여기 모입니다';$('b-star-go').disabled=!sc;
-  $('b-wrong').disabled=!w;$('b-list').disabled=!w;$('s-list').textContent=w?`${w}문제 · 정답과 해설을 읽으며 정리`:'아직 틀린 문제가 없음';
+  $('b-wrong').disabled=!w;const rv=revs(),rvs=rv.filter(i=>REC[i.id].st&&!['x','u'].includes(REC[i.id].l)).length;$('b-list').disabled=!rv.length;$('s-list').textContent=rv.length?`틀림 ${rv.length-rvs} · 헷갈림 ${rvs} · 정답과 해설을 읽으며 정리`:'아직 틀리거나 헷갈린 문제가 없음';
 }
 $('wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;WK=b.dataset.v;try{localStorage.setItem('bsw-wk',WK)}catch(x){}home()};
 $('b-all').onclick=()=>{const P=pool(),FXT=Date.UTC(2026,11,17,6,20),fresh=P.filter(i=>!['o','x','u'].includes(REC[i.id]?.l)||(WK==='fx'&&(REC[i.id]?.t||0)<FXT));start(shuffle(fresh.length?fresh:P),'all')};
@@ -204,9 +205,9 @@ $('b-focus').onclick=()=>{const a=pool().filter(i=>['틀린 개념 집중','헷�
 $('b-ever').onclick=()=>{const L=shuffle(pool().filter(i=>EV(i)));L.sort((a,b)=>(REC[b.id].w||0)-(REC[a.id].w||0));start(L,'ever')};
 $('b-star-go').onclick=()=>start(shuffle(pool().filter(i=>REC[i.id]?.st)),'star');
 $('b-list').onclick=()=>{
-  const L=wrongs().slice().sort((a,b)=>(a.ord||9999)-(b.ord||9999));$('home').hidden=true;$('rev').hidden=false;scrollTo(0,0);
-  $('rv-n').textContent=`틀린 문제 ${L.length}개`;
-  $('rv-list').innerHTML=L.map((i,n)=>{const c=cIdx(i),opts=i.t==='ox'?['O','X']:i.o;return `<div class="rv"><span class="tag">${n+1}. ${esc(label(i))} · ${REC[i.id].l==='u'?'모름':'틀림'} ${REC[i.id].w}회</span><div class="qt" style="font-size:16px;margin:0 0 8px">${esc(i.q)}</div>${opts.map((o,k)=>`<div class="o${k===c?' c':''}">${i.t==='ox'?'':NUM[k]+' '}${esc(o)}${k===c?' ✓':''}</div>`).join('')}${i.x?`<div class="xp">${esc(i.x)}</div>`:''}<div class="why">${i.oe?i.oe.map((e,k)=>NUM[k]+' '+esc(e)).join('<br>'):esc(i.why)}</div>${exHTML(i)}</div>`}).join('');
+  const L=revs().slice().sort((a,b)=>(a.ord||9999)-(b.ord||9999));$('home').hidden=true;$('rev').hidden=false;scrollTo(0,0);
+  $('rv-n').textContent=`틀린·헷갈린 문제 ${L.length}개`;
+  $('rv-list').innerHTML=L.map((i,n)=>{const c=cIdx(i),opts=i.t==='ox'?['O','X']:i.o;return `<div class="rv"><span class="tag">${n+1}. ${esc(label(i))} · ${['x','u'].includes(REC[i.id].l)?(REC[i.id].l==='u'?'모름':'틀림')+' '+(REC[i.id].w||0)+'회':'맞음'}${REC[i.id].st?' · ★헷갈림':''}</span><div class="qt" style="font-size:16px;margin:0 0 8px">${esc(i.q)}</div>${opts.map((o,k)=>`<div class="o${k===c?' c':''}">${i.t==='ox'?'':NUM[k]+' '}${esc(o)}${k===c?' ✓':''}</div>`).join('')}${i.x?`<div class="xp">${esc(i.x)}</div>`:''}<div class="why">${i.oe?i.oe.map((e,k)=>NUM[k]+' '+esc(e)).join('<br>'):esc(i.why)}</div>${exHTML(i)}</div>`}).join('');
 };
 $('rv-back').onclick=home;$('b-tohome').onclick=()=>{$('quiz').hidden=true;home()};
 $('b-reset').onclick=()=>{const b=$('b-reset');if(b.dataset.c){REC={};save();delete b.dataset.c;b.textContent='풀이 기록 전부 지우기';home()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 기록이 전부 지워집니다'}};
