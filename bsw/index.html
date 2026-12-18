@@ -91,7 +91,7 @@ textarea.sin{min-height:140px;line-height:1.6}
 <div id="st-menu">
 <div class="top"><b style="font-size:20px">공부 도구</b><button class="x" id="st-back">처음 화면</button></div>
 <p style="color:var(--onf2);font-size:14px;margin:8px 0 12px">보기 없이 직접 떠올리는 연습입니다. 답을 쓰고 확인하거나, 머릿속으로 떠올린 뒤 정답을 보고 스스로 채점하세요.</p>
-<div class="wk" id="st-wk"></div>
+<div class="wk" id="st-wk" hidden></div>
 <div id="st-modes"></div>
 </div>
 <div id="st-run" hidden>
@@ -306,14 +306,17 @@ const SC=JSON.parse(document.getElementById('sdata').textContent);
 const BAD=/옳은 것|옳지 않은|아닌 것|틀린 것|적절한 것|적절하지|맞는 것|바른 것|연결|짝지|모두 고른|해당하지 않는|거리가 먼|다음 중|보기 중|해당하는 것은|가장 가까운/;
 const NC=IT.filter(i=>i.t==='mc'&&!BAD.test(i.q)).map(i=>({id:'N-'+i.id,k:'n',w:i.w,src:label(i),q:i.q,a:i.o[i.a-1],c:i.why||i.x||''}));
 const ALL=SC.concat(NC);
-const MODES=[['w','1단계 · 백지 테스트','슬라이드·단원 제목만 보고 내용을 전부 떠올려 써 보세요. 막히는 단원이 오늘의 약점입니다.',0],
+const MODES=[['w','1단계 · 백지 테스트','슬라이드·단원 제목만 보고 내용을 전부 떠올려 써 보세요. 막히는 단원이 오늘의 약점입니다.',1],
  ['b','2단계 · 교안 빈칸','교안 문장 그대로, 핵심 용어 자리가 비어 있습니다. 직접 써서 확인하세요.',1],
  ['l','3단계 · 강의 빈칸 (지엽)','교수님 강의 설명 문장에서 용어를 비웠습니다. 1등을 가르는 구간입니다.',1],
  ['n','4단계 · 보기 가리고 풀기','앱의 4지선다 문제를 보기 없이 냅니다. 답을 떠올린 뒤 확인하세요.',1],
- ['a','5단계 · 화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 흐름·순서 확인용, 순서대로 나옵니다.',0]];
-let SWK='all';try{SWK=localStorage.getItem('bsw-swk')||'all'}catch(e){}
+ ['a','5단계 · 화살표 이어 말하기','요약노트의 "A → ?"에서 뒤를 떠올립니다. 흐름·순서 확인용입니다.',1]];
+let SWK='all';
 const SWKS=[['all','전체'],['2','2주차'],['3','3주차'],['4','4주차'],['12','12주차'],['13','13주차']];
 const sIn=c=>SWK==='all'||c.w===SWK;
+const WORD=['2','3','4','12','13','종합'];
+const byWk=L=>{const m={};L.forEach(c=>{(m[c.w]=m[c.w]||[]).push(c)});return WORD.filter(w=>m[w]).map(w=>[w,m[w]])};
+const wkLine=L=>byWk(L).map(([w,a])=>`${w==='종합'?'종합':w+'주차'} ${a.length}`).join(' · ');
 let S=null;
 const nz=t=>String(t||'').toLowerCase().replace(/[\s·\-()'"‘’“”.,:;!?~\[\]]/g,'');
 function smenu(){
@@ -323,11 +326,12 @@ function smenu(){
   const badAll=ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l)).length;
   const head=nxt?`<button class="go a" id="st-next-step" data-k="${nxt[0]}" style="margin:0 0 6px">▶ 순서대로 이어서 하기<small>지금: ${nxt[1]}</small></button>`:`<button class="go a" id="st-bad-all" style="margin:0 0 6px" ${badAll?'':'disabled'}>▶ 6단계 · 전체 틀림·모름만 (${badAll})<small>5단계까지 끝! 0개가 될 때까지 반복</small></button>`;
   $('st-modes').innerHTML=head+MODES.map(([k,t,d])=>{const L=ALL.filter(c=>c.k===k&&sIn(c)),ok=L.filter(c=>REC[c.id]?.l==='o').length,bad=L.filter(c=>['x','u'].includes(REC[c.id]?.l)).length,left=L.length-ok;
-    return `<div class="sm"><h3>${t} <small style="font-weight:700;color:var(--mute);font-size:14px">${L.length}개</small></h3><p>${d}<br><b style="color:var(--ink)">맞음 ${ok} · 틀림/모름 ${bad} · 남은 것 ${left}</b></p><div class="row"><button data-k="${k}" data-m="go" ${left?'':'disabled'}>${ok||bad?'이어서 풀기':'시작'} (${left})</button><button class="g" data-k="${k}" data-m="bad" ${bad?'':'disabled'}>틀림·모름만 (${bad})</button></div></div>`}).join('')+
-    `<div class="sm"><p style="margin:0 0 8px"><b style="color:var(--ink)">6단계</b> 다 끝나면 맨 위 버튼이 '전체 틀림·모름만'으로 바뀝니다. 그다음 앱 문제의 '한 번이라도 틀림'과 틀린 11문제 암기노트로 마무리하세요.</p><div class="row"><button class="g" id="st-mix">5가지 전부 섞어서 풀기 (${ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
+    return `<div class="sm"><h3>${t} <small style="font-weight:700;color:var(--mute);font-size:14px">${L.length}개</small></h3><p>${d}<br><b style="color:var(--ink)">맞음 ${ok} · 틀림/모름 ${bad} · 남은 것 ${left}</b>${bad?`<br><span style="color:var(--bad);font-weight:700">틀림/모름 주차별: ${wkLine(L.filter(c=>['x','u'].includes(REC[c.id]?.l)))}</span>`:''}</p><div class="row"><button data-k="${k}" data-m="go" ${left?'':'disabled'}>${ok||bad?'이어서 풀기':'시작'} (${left})</button><button class="g" data-k="${k}" data-m="bad" ${bad?'':'disabled'}>틀림·모름만 (${bad})</button></div></div>`}).join('')+
+    `<div class="sm"><div class="row"><button class="g" id="st-rev" ${badAll?'':'disabled'}>틀린·모른 카드 주차별로 보기 (${badAll})</button></div></div><div class="sm"><p style="margin:0 0 8px"><b style="color:var(--ink)">6단계</b> 다 끝나면 맨 위 버튼이 '전체 틀림·모름만'으로 바뀝니다. 그다음 앱 문제의 '한 번이라도 틀림'과 틀린 11문제 암기노트로 마무리하세요.</p><div class="row"><button class="g" id="st-mix">5가지 전부 섞어서 풀기 (${ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o').length})</button></div></div>`;
 }
 $('st-wk').onclick=e=>{const b=e.target.closest('button');if(!b)return;SWK=b.dataset.v;try{localStorage.setItem('bsw-swk',SWK)}catch(_){}smenu()};
 $('st-modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.id==='st-rev'){srev();return}
   if(b.id==='st-bad-all'){sstart(shuffle(ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l))));return}
   if(b.id==='st-next-step'){const k=b.dataset.k,ord=MODES.find(m=>m[0]===k)[3];let L=ALL.filter(c=>c.k===k&&sIn(c)&&REC[c.id]?.l!=='o');if(ord){const un=L.filter(c=>!REC[c.id]),se=L.filter(c=>REC[c.id]);L=shuffle(un).concat(shuffle(se))}sstart(L);return}
   if(b.id==='st-mix'){sstart(shuffle(ALL.filter(c=>sIn(c)&&REC[c.id]?.l!=='o')));return}
@@ -337,13 +341,13 @@ $('st-modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)r
   sstart(L)};
 $('b-study').onclick=smenu;$('st-back').onclick=home;$('st-tomenu').onclick=smenu;
 $('st-quit').onclick=()=>{S.i=S.list.length;sdraw()};
-function sstart(list){if(!list.length)return;S={list,i:0,o:0,x:0,u:0,s:0};$('st-menu').hidden=true;$('st-run').hidden=false;sdraw()}
+function sstart(list){if(!list.length)return;S={list,i:0,o:0,x:0,u:0,s:0,bad:[]};$('st-menu').hidden=true;$('st-run').hidden=false;sdraw()}
 function slive(){$('st-pos').textContent=Math.min(S.i+1,S.list.length)+' / '+S.list.length;$('st-live').textContent=`맞음 ${S.o} · 틀림 ${S.x+S.u}`;$('st-bar').style.width=(S.i/S.list.length*100)+'%'}
 const KN={w:'1 백지 테스트',b:'2 교안 빈칸',l:'3 강의 빈칸',n:'4 보기 가리고',a:'5 화살표'};
 function sdraw(){
   scrollTo(0,0);slive();S.done=false;
   if(S.i>=S.list.length){const t=S.o+S.x+S.u;$('st-bar').style.width='100%';
-    $('st-sheet').innerHTML=`<div class="end"><h2>${t?Math.round(S.o/t*100):0}점</h2><div class="grid">${[['맞음',S.o],['틀림',S.x],['모름',S.u],['건너뜀',S.s]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div><p style="color:var(--mute);font-size:14px">틀림·모름은 각 도구의 '틀림·모름만'에 모였습니다.</p><button class="next" id="st-end">공부 도구 목록</button></div>`;
+    $('st-sheet').innerHTML=`<div class="end"><h2>${t?Math.round(S.o/t*100):0}점</h2><div class="grid">${[['맞음',S.o],['틀림',S.x],['모름',S.u],['건너뜀',S.s]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('')}</div><p style="color:var(--mute);font-size:14px">틀림·모름은 각 도구의 '틀림·모름만'에 모였습니다.</p>${S.bad.length?`<h3 style="margin:16px 0 4px;font-size:18px">이번에 틀린 것 · 주차별</h3><p style="margin:0 0 6px;color:var(--bad);font-weight:800">${wkLine(S.bad)}</p>${revHTML(S.bad)}`:''}<button class="next" id="st-end">공부 도구 목록</button></div>`;
     $('st-end').onclick=smenu;return}
   const c=S.list[S.i],typ=c.k==='b'||c.k==='l'||c.k==='n',big=c.k==='w';
   const q=c.k==='w'?'📄 '+c.q+'\n\n이 제목 아래 내용을 전부 떠올려 보세요.':c.q;
@@ -359,7 +363,11 @@ function sdraw(){
   $('st-unk').onclick=()=>{if(!S.done)sreveal('u')};
   $('st-skip').onclick=()=>{if(S.done)return;S.s++;S.i++;sdraw()};
 }
-function sgrade(l){const c=S.list[S.i];mark(c.id,l);S[l]++;S.i++;sdraw()}
+const revHTML=L=>byWk(L).map(([w,a])=>`<div style="margin-top:14px"><div style="font-weight:900;font-size:16px;color:var(--acc);border-bottom:2px solid var(--line);padding-bottom:4px">${w==='종합'?'종합':w+'주차'} <small style="color:var(--mute)">${a.length}개</small></div>${a.map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.6"><div style="font-size:12px;color:var(--mute);font-weight:700">${esc(KN[c.k]+' · '+c.src)}</div><div style="white-space:pre-wrap">${esc(c.k==='w'?'📄 '+c.q:c.q).replace(/［　　　］/g,'<b style="color:var(--bad)">［ ？ ］</b>')}</div><div style="white-space:pre-wrap;margin-top:4px"><b style="color:var(--ok)">정답</b> ${esc(c.a)}</div></div>`).join('')}</div>`).join('');
+function srev(){const L=ALL.filter(c=>sIn(c)&&['x','u'].includes(REC[c.id]?.l));$('st-menu').hidden=true;$('st-run').hidden=false;scrollTo(0,0);
+  $('st-pos').textContent='틀린·모른 카드 '+L.length+'개';$('st-live').textContent='';$('st-bar').style.width='0';
+  $('st-sheet').innerHTML=`<p style="margin:0;color:var(--bad);font-weight:800">${wkLine(L)}</p>${revHTML(L)}<button class="next" id="st-end">공부 도구 목록</button>`;$('st-end').onclick=smenu}
+function sgrade(l){const c=S.list[S.i];mark(c.id,l);S[l]++;if(l!=='o')S.bad.push(c);S.i++;sdraw()}
 function scheck(){const c=S.list[S.i],v=$('st-in').value.trim();
   if((c.k==='b'||c.k==='l'||c.k==='n')&&v&&nz(v)===nz(c.a)){sreveal('o');return}
   sreveal(null,v)}
@@ -367,7 +375,7 @@ function sreveal(l,v){const c=S.list[S.i];S.done=true;$('st-two').hidden=true;$(
   const full=c.k==='b'||c.k==='l'?esc(c.q).replace(/［　　　］/g,`<b style="color:var(--acc)">${esc(c.a)}</b>`):'';
   let h=`<div class="sans"><strong>${l==='o'?'✅ 정답':l==='u'?'모르겠음 · 정답':'정답'}</strong>${esc(c.a)}${full&&c.k!=='n'?`<div style="margin-top:8px;font-size:.92em;color:var(--mute)">${full}</div>`:''}${c.k==='n'&&c.c?`<div style="margin-top:8px;font-size:.92em;color:var(--mute)">${esc(c.c)}</div>`:''}</div>`;
   if(v)h=`<div class="sans" style="background:none;border:2px dashed var(--line)"><strong>내 답</strong>${esc(v)}</div>`+h;
-  if(l){mark(c.id,l);S[l]++;slive();h+=`<button class="next" id="st-next">다음</button>`;$('st-res').innerHTML=h;$('st-next').onclick=()=>{S.i++;sdraw()};$('st-next').focus({preventScroll:true});return}
+  if(l){mark(c.id,l);S[l]++;if(l!=='o')S.bad.push(c);slive();h+=`<button class="next" id="st-next">다음</button>`;$('st-res').innerHTML=h;$('st-next').onclick=()=>{S.i++;sdraw()};$('st-next').focus({preventScroll:true});return}
   h+=`<p style="margin:12px 0 0;font-size:14px;color:var(--mute);font-weight:700">스스로 채점하세요${c.k==='w'?' (핵심을 거의 다 떠올렸으면 맞음)':''}</p><div class="gr"><button class="o" id="st-o">맞음</button><button class="x" id="st-x">틀림</button></div>`;
   $('st-res').innerHTML=h;$('st-o').onclick=()=>sgrade('o');$('st-x').onclick=()=>sgrade('x');$('st-o').focus({preventScroll:true})}
 document.addEventListener('keydown',e=>{
